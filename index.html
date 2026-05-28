@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator</title>
+
+    <style>
+        @media (max-width:540px) {
+            .empty {
+                display: none;
+            }
+
+            .vertical {
+                display: block;
+            }
+
+            .horizontal {
+                display: none;
+            }
+        }
+
+        @media (max-width:360px) {
+            .empty {
+                display: block;
+            }
+
+            .vertical {
+                display: none;
+            }
+
+            .horizontal {
+                display: none;
+            }
+        }
+
+        @media (min-width:541px) {
+            .empty {
+                display: none;
+            }
+
+            .vertical {
+                display: none;
+            }
+
+            .horizontal {
+                display: block;
+            }
+        }
+
+        body {
+            background: #ddd;
+            font-family: Arial;
+        }
+
+        .calc {
+            border: 1px solid #aaa;
+            padding: 10px;
+            background: #eee;
+            border-radius: 12px;
+            top: 10px;
+            left: 10px;
+        }
+
+        .display {
+            width: 100%;
+            height: 50px;
+            font-size: 24px;
+            text-align: right;
+            margin-bottom: 10px;
+            padding-right: 10px;
+            box-sizing: border-box;
+        }
+
+        .grid {
+            display: grid;
+            gap: 5px;
+        }
+
+        .grid.v {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .grid.h {
+            grid-template-columns: repeat(7, 1fr);
+        }
+
+        button {
+            height: 50px;
+            font-size: 18px;
+            background: #ddd;
+            border: 1px solid #aaa;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: white;
+            border: 1px solid black;
+        }
+
+        .op {
+            background: #ffc107;
+        }
+
+        .num {
+            background: #ffffff;
+        }
+
+        .newOp {
+            background: #c8e6c9;
+            font-size: 15px;
+        }
+
+        .newOp:hover {
+            background: #a5d6a7;
+            border: 1px solid #388e3c;
+        }
+
+        table {
+            width: 480px;
+            border-collapse: collapse;
+            background-color: white;
+            text-align: center;
+            font-size: 15px;
+            margin-top: 10px;
+        }
+
+        th {
+            font-size : 13px;
+            border: 2px solid black;
+            padding: 4px;
+        }
+
+        .left {
+            text-align: left;
+        }
+    </style>
+</head>
+
+<body>
+
+    <script>
+
+        let curValue = 0;
+        let operator = '';
+        let freshInput = false;
+        let history = [];
+
+        function saveHistory() {
+            history.push({
+                display: getDisplay(),
+                curValue: curValue,
+                operator: operator,
+                freshInput: freshInput
+            });
+            if (history.length > 50) history.shift();
+        }
+
+        function getDisplay() {
+            let els = document.querySelectorAll('.display');
+            for (let el of els) {
+                if (el.offsetParent !== null) return el.value;
+            }
+            return els[0].value;
+        }
+
+        function setDisplay(val) {
+            document.querySelectorAll('.display').forEach(el => el.value = val);
+        }
+
+        function numberButton(num) {
+            saveHistory();
+            if (getDisplay() === '0' || freshInput) {
+                setDisplay(num);
+                freshInput = false;
+            } else {
+                setDisplay(getDisplay() + num);
+            }
+        }
+
+        function dotButton() {
+            saveHistory();
+            if (freshInput) {
+                setDisplay('0.');
+                freshInput = false;
+                return;
+            }
+            if (!getDisplay().includes('.')) {
+                setDisplay(getDisplay() + '.');
+            }
+        }
+
+        function signButton() {
+            saveHistory();
+            let val = parseFloat(getDisplay());
+            setDisplay(val * -1);
+        }
+
+        function ceButton() {
+            saveHistory();
+            setDisplay('0');
+            curValue = 0;
+            operator = '';
+            freshInput = false;
+        }
+
+        function operatorButton(op) {
+            saveHistory();
+            if (operator !== '' && !freshInput) {
+                equalButton(false);
+            }
+            curValue = parseFloat(getDisplay());
+            operator = op;
+            freshInput = true;
+        }
+
+        function plusButton() { operatorButton('+'); }
+        function minusButton() { operatorButton('-'); }
+        function mulButton() { operatorButton('x'); }
+        function divButton() { operatorButton('/'); }
+
+        function equalButton(resetOp = true) {
+            saveHistory();
+            let curDisplay = parseFloat(getDisplay());
+
+            if (operator === '+') {
+                curValue += curDisplay;
+            } else if (operator === '-') {
+                curValue -= curDisplay;
+            } else if (operator === 'x') {
+                curValue *= curDisplay;
+            } else if (operator === '/') {
+                if (curDisplay === 0) {
+                    setDisplay('Error');
+                    curValue = 0;
+                    operator = '';
+                    freshInput = true;
+                    return;
+                }
+                curValue /= curDisplay;
+            } else {
+                return;
+            }
+
+            curValue = parseFloat(curValue.toPrecision(12));
+            setDisplay(curValue);
+            if (resetOp) {
+                operator = '';
+            }
+            freshInput = true;
+        }
+
+        function percentButton() {
+            saveHistory();
+            setDisplay(parseFloat(getDisplay()) / 100);
+        }
+
+        function sqrtButton() {
+            saveHistory();
+            let val = parseFloat(getDisplay());
+            if (val < 0) {
+                setDisplay('Error');
+            } else {
+                setDisplay(parseFloat(Math.sqrt(val).toPrecision(12)));
+            }
+            freshInput = true;
+        }
+
+        function squareButton() {
+            saveHistory();
+            let val = parseFloat(getDisplay());
+            setDisplay(parseFloat((val * val).toPrecision(12)));
+            freshInput = true;
+        }
+
+        function piButton() {
+            saveHistory();
+            setDisplay(Math.PI);
+            freshInput = false;
+        }
+
+        function r2Button() {
+            saveHistory();
+            setDisplay(parseFloat(getDisplay()).toFixed(2));
+        }
+
+        function r0Button() {
+            saveHistory();
+            setDisplay(Math.round(parseFloat(getDisplay())));
+        }
+
+        function reverseButton() {
+            saveHistory();
+            let val = getDisplay();
+            let isNeg = val.startsWith('-');
+            let raw = isNeg ? val.slice(1) : val;
+
+            if (raw.includes('.')) {
+                let dotPos = raw.indexOf('.');
+                let digits = raw.replace('.', '');
+                let reversed = digits.split('').reverse().join('');
+                let newDotPos = digits.length - dotPos;
+
+                reversed = reversed.slice(0, newDotPos) + '.' + reversed.slice(newDotPos);
+                setDisplay((isNeg ? '-' : '') + reversed);
+            } else {
+                let reversed = raw.split('').reverse().join('');
+                reversed = reversed.replace(/^0+/, '') || '0';
+                setDisplay((isNeg ? '-' : '') + reversed);
+            }
+            freshInput = true;
+        }
+
+        function factorialButton() {
+            saveHistory();
+            let val = Math.round(parseFloat(getDisplay()));
+            if (val < 0 || val > 20) {
+                setDisplay('Error');
+                freshInput = true;
+                return;
+            }
+            let result = 1;
+            for (let i = 2; i <= val; i++) result *= i;
+            setDisplay(result);
+            freshInput = true;
+        }
+
+        function undoButton() {
+            if (history.length === 0) return;
+            let prev = history.pop();
+            setDisplay(prev.display);
+            curValue = prev.curValue;
+            operator = prev.operator;
+            freshInput = prev.freshInput;
+        }
+
+        function randomButton() {
+            saveHistory();
+            let rand = Math.floor(Math.random() * 10000);
+            setDisplay(rand);
+            freshInput = true;
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.getElementById('reverse_v').addEventListener('click', reverseButton);
+            document.getElementById('reverse_h').addEventListener('click', reverseButton);
+
+            document.getElementById('factorial_v').addEventListener('click', factorialButton);
+            document.getElementById('factorial_h').addEventListener('click', factorialButton);
+
+            document.getElementById('revert_v').addEventListener('click', undoButton);
+            document.getElementById('revert_h').addEventListener('click', undoButton);
+
+            document.getElementById('rand_v').addEventListener('click', randomButton);
+            document.getElementById('rand_h').addEventListener('click', randomButton);
+        });
+    </script>
+
+    <div class="empty">
+        <p>표시할 수 없음.</p>
+    </div>
+
+    <div class="vertical">
+        <div class="calc" style="width: 360px;">
+            <input type="text" class="display" value="0" readonly>
+
+            <div class="grid v">
+                <button class="newOp" id="reverse_v">reverse</button>
+                <button class="newOp" id="factorial_v">!</button>
+                <button class="newOp" id="revert_v">revert</button>
+                <button class="newOp" id="rand_v">rand</button>
+
+                <button onclick="ceButton()">CE</button>
+                <button onclick="sqrtButton()">√x</button>
+                <button onclick="percentButton()">%</button>
+                <button class="op" onclick="divButton()">÷</button>
+
+                <button class="num" onclick="numberButton(7)">7</button>
+                <button class="num" onclick="numberButton(8)">8</button>
+                <button class="num" onclick="numberButton(9)">9</button>
+                <button class="op" onclick="mulButton()">x</button>
+
+                <button class="num" onclick="numberButton(4)">4</button>
+                <button class="num" onclick="numberButton(5)">5</button>
+                <button class="num" onclick="numberButton(6)">6</button>
+                <button class="op" onclick="minusButton()">-</button>
+
+                <button class="num" onclick="numberButton(1)">1</button>
+                <button class="num" onclick="numberButton(2)">2</button>
+                <button class="num" onclick="numberButton(3)">3</button>
+                <button class="op" onclick="plusButton()">+</button>
+
+                <button class="num" onclick="numberButton(0)">0</button>
+                <button class="num" onclick="dotButton()">.</button>
+                <button class="num" onclick="signButton()">+/-</button>
+                <button class="op" onclick="equalButton()">＝</button>
+
+                <button onclick="piButton()">π</button>
+                <button onclick="squareButton()">x²</button>
+                <button onclick="r2Button()">R2</button>
+                <button onclick="r0Button()">R0</button>
+            </div>
+            <div style="text-align: right; margin-top: 10px;">@20233031</div>
+        </div>
+        <table>
+            <tr>
+                <th style="width: 40px;">reverse</th>
+                <th style="width: 440px;" class = "left">현재 디스플레이에 표시된 숫자를 소수점까지 포함하여 뒤집는 버튼입니다.</th>
+            </tr>
+
+            <tr>
+                <th style="width: 40px;">!</th>
+                <th style="width: 440px;" class = "left">현재 디스플레이에 표시된 숫자의 팩토리얼을 계산해주는 버튼이며,<br>0부터 20까지의 정수만 계산 가능합니다.</th>
+            </tr>
+            
+            <tr>
+                <th style="width: 40px;">revert</th>
+                <th style="width: 440px;" class = "left">이전 입력을 취소하고 이전 상태로 되돌리는 버튼이며,<br>최대 50번까지 가능합니다.</th>
+            </tr>
+
+            <tr>
+                <th style="width: 40px;">rand</th>
+                <th style="width: 440px;" class = "left">0부터 9999까지 무작위 정수를 생성하는 버튼입니다.</th>
+            </tr>
+        </table>
+    </div>
+
+    <div class="horizontal">
+        <div class="calc" style="width: 540px;">
+            <input class="display" value="0" readonly>
+
+            <div class="grid h">
+                <button class="newOp" id="reverse_h">reverse</button>
+                <button class="newOp" id="factorial_h">!</button>
+                <button class="num" onclick="numberButton(7)">7</button>
+                <button class="num" onclick="numberButton(8)">8</button>
+                <button class="num" onclick="numberButton(9)">9</button>
+                <button class="op" onclick="divButton()">÷</button>
+                <button onclick="r2Button()">R2</button>
+
+                <button class="newOp" id="revert_h">revert</button>
+                <button class="newOp" id="rand_h">rand</button>
+                <button class="num" onclick="numberButton(4)">4</button>
+                <button class="num" onclick="numberButton(5)">5</button>
+                <button class="num" onclick="numberButton(6)">6</button>
+                <button class="op" onclick="mulButton()">x</button>
+                <button onclick="r0Button()">R0</button>
+
+                <button onclick="piButton()">π</button>
+                <button onclick="squareButton()">x²</button>
+                <button class="num" onclick="numberButton(1)">1</button>
+                <button class="num" onclick="numberButton(2)">2</button>
+                <button class="num" onclick="numberButton(3)">3</button>
+                <button class="op" onclick="minusButton()">-</button>
+                <button onclick="ceButton()">CE</button>
+
+                <button onclick="sqrtButton()">√x</button>
+                <button onclick="percentButton()">%</button>
+                <button class="num" onclick="numberButton(0)">0</button>
+                <button class="num" onclick="dotButton()">.</button>
+                <button class="num" onclick="signButton()">+/-</button>
+                <button class="op" onclick="plusButton()">+</button>
+                <button class="op" onclick="equalButton()">＝</button>
+            </div>
+            <div style="text-align: right; margin-top: 10px;">@20233031</div>
+        </div>
+        
+        <table>
+            <tr>
+                <th style="width: 40px;">reverse</th>
+                <th style="width: 440px;" class = "left">현재 디스플레이에 표시된 숫자를 소수점까지 포함하여 뒤집는 버튼입니다.</th>
+            </tr>
+            
+            <tr>
+                <th style="width: 40px;">!</th>
+                <th style="width: 440px;" class = "left">현재 디스플레이에 표시된 숫자의 팩토리얼을 계산해주는 버튼이며,<br>0부터 20까지의 정수만 계산 가능합니다.</th>
+            </tr>
+            
+            <tr>
+                <th style="width: 40px;">revert</th>
+                <th style="width: 440px;" class = "left">이전 입력을 취소하고 이전 상태로 되돌리는 버튼이며,<br>최대 50번까지 가능합니다.</th>
+            </tr>
+
+            <tr>
+                <th style="width: 40px;">rand</th>
+                <th style="width: 440px;" class = "left">0부터 9999까지 무작위 정수를 생성하는 버튼입니다.</th>
+            </tr>
+        </table>
+    </div>
+</body>
+
+</html>
